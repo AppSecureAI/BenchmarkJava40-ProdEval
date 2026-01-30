@@ -71,6 +71,16 @@ public class BenchmarkTest00825 extends HttpServlet {
                 org.owasp.benchmark.helpers.ThingFactory.createThing();
         String bar = thing.doSomething(param);
 
+        // Validate environment variable format to prevent command injection
+        // Must be in format NAME=value where both parts contain only safe characters
+        if (bar != null) {
+            if (!bar.matches("^[A-Z_][A-Z0-9_]*=[a-zA-Z0-9_./:-]*$")) {
+                response.getWriter()
+                        .println("Invalid environment variable format. Expected: VARNAME=value with alphanumeric characters only.");
+                return;
+            }
+        }
+
         String cmd =
                 org.owasp.benchmark.helpers.Utils.getInsecureOSCommandString(
                         this.getClass().getClassLoader());

@@ -35,7 +35,15 @@ public class ThingFactory {
                 return new Thing2();
             }
             props.load(thingproperties);
-            String which = "org.owasp.benchmark.helpers." + props.getProperty("thing");
+            String thingName = props.getProperty("thing");
+
+            // Whitelist validation to prevent unsafe reflection
+            if (!"Thing1".equals(thingName) && !"Thing2".equals(thingName)) {
+                System.out.println("Invalid thing type specified: " + thingName);
+                return new Thing1();
+            }
+
+            String which = "org.owasp.benchmark.helpers." + thingName;
 
             Class<?> thing = Class.forName(which);
             Constructor<?> thingConstructor = thing.getConstructor();

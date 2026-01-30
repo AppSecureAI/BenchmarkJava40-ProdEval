@@ -49,6 +49,11 @@ public class BenchmarkTest00008 extends HttpServlet {
         // URL Decode the header value since req.getHeader() doesn't. Unlike req.getParameter().
         param = java.net.URLDecoder.decode(param, "UTF-8");
 
+        // Validate that param contains only safe identifier characters to prevent SQL injection
+        if (!param.matches("^[a-zA-Z0-9_]+$")) {
+            throw new ServletException("Invalid procedure name: must contain only alphanumeric characters and underscores");
+        }
+
         String sql = "{call " + param + "}";
 
         try {

@@ -57,6 +57,15 @@ public class BenchmarkTest00302 extends HttpServlet {
 
         bar = (7 * 42) - num > 200 ? "This should never happen" : param;
 
+        // Validate input to prevent command injection
+        if (!isValidInput(bar)) {
+            response.getWriter()
+                    .println(
+                            org.owasp.esapi.ESAPI.encoder()
+                                    .encodeForHTML("Invalid input detected"));
+            return;
+        }
+
         String cmd = "";
         String osName = System.getProperty("os.name");
         if (osName.indexOf("Windows") != -1) {
@@ -74,5 +83,20 @@ public class BenchmarkTest00302 extends HttpServlet {
                     .println(org.owasp.esapi.ESAPI.encoder().encodeForHTML(e.getMessage()));
             return;
         }
+    }
+
+    /**
+     * Validates input to prevent command injection attacks. Only allows alphanumeric characters,
+     * spaces, hyphens, underscores, and periods.
+     *
+     * @param input The input string to validate
+     * @return true if input is safe, false otherwise
+     */
+    private boolean isValidInput(String input) {
+        if (input == null || input.isEmpty()) {
+            return true;
+        }
+        // Only allow alphanumeric characters, spaces, hyphens, underscores, and periods
+        return input.matches("^[a-zA-Z0-9 ._-]*$");
     }
 }

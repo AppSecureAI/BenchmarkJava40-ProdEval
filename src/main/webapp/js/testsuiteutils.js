@@ -62,6 +62,44 @@ function replaceAll(str, find, replace) {
     return str.replace(new RegExp(escapeRegExp(find), 'g'), replace);
 }
 
+// Sanitize HTML to prevent XSS while preserving safe HTML elements
+function sanitizeHTML(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+
+    // Remove all script tags
+    var scripts = doc.querySelectorAll('script');
+    scripts.forEach(function(script) {
+        script.remove();
+    });
+
+    // Remove all inline event handlers (onclick, onerror, etc.)
+    var allElements = doc.querySelectorAll('*');
+    allElements.forEach(function(element) {
+        var attrs = element.attributes;
+        for (var i = attrs.length - 1; i >= 0; i--) {
+            var attrName = attrs[i].name.toLowerCase();
+            if (attrName.startsWith('on')) {
+                element.removeAttribute(attrName);
+            }
+        }
+        // Remove javascript: protocol in href and src
+        if (element.hasAttribute('href')) {
+            var href = element.getAttribute('href');
+            if (href && href.toLowerCase().startsWith('javascript:')) {
+                element.removeAttribute('href');
+            }
+        }
+        if (element.hasAttribute('src')) {
+            var src = element.getAttribute('src');
+            if (src && src.toLowerCase().startsWith('javascript:')) {
+                element.removeAttribute('src');
+            }
+        }
+    });
+
+    return doc.body.innerHTML;
+}
+
 function submitHeaderForm(testcase) {
     const formVar = "#Form" + testcase;
     const suffix = "-Unsafe";
@@ -79,7 +117,7 @@ function submitHeaderForm(testcase) {
     xhr.onreadystatechange = function () {
         if (xhr.readyState == XMLHttpRequest.DONE && xhr.status == 200) {
             if (URL.includes("xss")) {
-                $("#code").html(stripHTML(xhr.responseText));
+                $("#code").html(sanitizeHTML(stripHTML(xhr.responseText)));
            } else { $("#code").text(decodeEscapeSequence(stripHTML(xhr.responseText))); }
         } else {
             $("#code").text("Error " + xhr.status + " " + xhr.statusText + " occurred.");
@@ -137,7 +175,7 @@ function submitParameterNamesForm(testcase) {
     xhr.onreadystatechange = function () {
         if (xhr.readyState == XMLHttpRequest.DONE && xhr.status == 200) {
             if (URL.includes("xss")) {
-                $("#code").html(xhr.responseText);
+                $("#code").html(sanitizeHTML(xhr.responseText));
            } else { $("#code").text(decodeEscapeSequence(xhr.responseText)); }
         } else {
             $("#code").text("Error " + xhr.status + " " + xhr.statusText + " occurred.");
@@ -147,9 +185,8 @@ function submitParameterNamesForm(testcase) {
 }
 
 function decodeEscapeSequence(html) {
-    var txt = document.createElement("textarea");
-    txt.innerHTML = html;
-    return txt.value;
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    return doc.documentElement.textContent;
 };
 
 // Strip off the HTML preamble of AJAX Response (if any) and replace <br>s with real carriage returns

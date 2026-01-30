@@ -23,6 +23,7 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import org.apache.commons.io.FilenameUtils;
 
 @WebServlet(value = "/pathtraver-00/BenchmarkTest00215")
 public class BenchmarkTest00215 extends HttpServlet {
@@ -59,10 +60,11 @@ public class BenchmarkTest00215 extends HttpServlet {
         // Note: We don't URL decode header names because people don't normally do that
 
         String bar = param;
+        String sanitizedFilename = FilenameUtils.getName(bar);
 
         java.io.File fileTarget =
                 new java.io.File(
-                        new java.io.File(org.owasp.benchmark.helpers.Utils.TESTFILES_DIR), bar);
+                        new java.io.File(org.owasp.benchmark.helpers.Utils.TESTFILES_DIR), sanitizedFilename);
         response.getWriter()
                 .println(
                         "Access to file: '"
